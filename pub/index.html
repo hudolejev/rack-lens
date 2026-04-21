@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PHJlY3QgeD0iMCIgeT0iOTAiIHdpZHRoPSI3NiIgaGVpZ2h0PSI3NiIgZmlsbD0iIzJiNiIgLz48cmVjdCB4PSI5MCIgeT0iOTAiIHdpZHRoPSI3NiIgaGVpZ2h0PSI3NiIgZmlsbD0iI2Q1NSIgLz48cmVjdCB4PSIxODAiIHk9IjkwIiB3aWR0aD0iNzYiIGhlaWdodD0iNzYiIGZpbGw9IiMyYjYiIC8+PC9zdmc+">
+<title>Rack Lens</title>
+
+<script type="text/javascript">
+var inventoryFile = "inventory.json";
+
+function getAgeInSeconds(time) {
+    return Math.floor((new Date() - new Date(time * 1000)) / 1000);
+}
+
+function getInventory(url) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url);
+    xhr.setRequestHeader('Cache-Control', 'max-age=0, no-cache');
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState == 4 && xhr.status == 200) {
+            inventory = JSON.parse(xhr.responseText);
+            printInventory(inventory);
+        }
+    };
+    xhr.send();
+}
+
+function getTimeStr(time) {
+    return new Date(time * 1000).toString();
+}
+
+function printInventory(inventory) {
+    datacenters = {};
+
+    for (const datacenter in inventory['datacenters']) {
+        if (!(datacenter in datacenters)) {
+            datacenters[datacenter] = {};
+        }
+
+        for (const group in inventory['datacenters'][datacenter]['groups']) {
+            if (!(group in datacenters[datacenter])) {
+                datacenters[datacenter][group] = [];
+            }
+
+            for (const instance of inventory['datacenters'][datacenter]['groups'][group]['instances']) {
+                datacenters[datacenter][group].push(instance);
+            }
+        }
+    }
+
+    document.getElementById('inventory').innerHTML = '';
+    for (const datacenter in datacenters) {
+        datacenterHtml = `<h2>${datacenter}</h2>`;
+        for (const group in datacenters[datacenter]) {
+            groupHtml = `<div class="group-name">${group}</div>`;
+            for (const instance of datacenters[datacenter][group]) {
+                status = instance['status'];
+                if (!['critical', 'ok', 'warning'].includes(status)) {
+                    status = 'unknown';
+                }
+
+                details = instance['name'];
+                if ('details' in instance) {
+                    details += `: ${instance['details']}`;
+                }
+
+                groupHtml += `<abbr title="${details}"><div class="instance instance-status-${status}"></div></abbr>`;
+            }
+            datacenterHtml += `<div class="group">${groupHtml}</div>`;
+        }
+        document.getElementById('inventory').innerHTML += `<div class="datacenter">${datacenterHtml}</div>`;
+    }
+
+    printInventoryInfo(inventory['updated_at']);
+}
+
+function printInventoryInfo(updatedAt) {
+    updatedTimeStr = getTimeStr(updatedAt);
+    ageMinutes = Math.floor(getAgeInSeconds(updatedAt) / 60);
+    if (ageMinutes < 1) {
+        ageStr = 'Updated less than a minute ago';
+    } else if (ageMinutes < 5) {
+        ageStr = 'Updated less than 5 minutes ago';
+    } else {
+        ageStr = '<span class="time-warning">Updated more than 5 minutes ago️</span>';
+    }
+    document.getElementById('inventory-updated-time-info').innerHTML = `<abbr title="${updatedTimeStr}">${ageStr}</abbr>`;
+}
+
+window.onload = function() {
+    document.getElementById('inventory-json-link').href = inventoryFile;
+    getInventory(inventoryFile);
+    setInterval(getInventory, 60000, inventoryFile);
+}
+</script>
+
+<style type="text/css">
+:root {
+    --bg-color-body: none;
+    --bg-color-green: #2b6; //#4c4;
+    --bg-color-grey: #ddd;
+    --bg-color-yellow: #fa3; //#ed9;
+    --bg-color-red: #d55;
+    --fg-color-red: #e33;
+}
+
+div#footer {
+    font-size: 90%;
+    padding: 20px 10px 10px 10px;
+    text-align: center;
+}
+
+div#inventory-info {
+    float: right;
+    padding: 0 0.3em;
+    position: relative;
+}
+
+div#inventory-info span#inventory-updated-time-info span.time-warning {
+    color: var(--fg-color-red);
+}
+
+div.datacenter {
+    //border: 1px solid blue;
+    margin: 1em 0 0 0;
+}
+
+div.group {
+    //border: 1px solid blue;
+    display: inline-block;
+    margin: 0.1em;
+    padding: 0.1em 1.2em 0.6em 0.1em;
+}
+
+div.group-name {
+    padding: 0 0 0.1em 0.1em;
+}
+
+div.instance {
+    border: 1px solid #999;
+    border-radius: 3px;
+    //cursor: help;
+    display: inline-block;
+    margin: 0.2em;
+    padding: 0.6em;
+}
+
+div.instance-status-critical {
+    background-color: var(--bg-color-red);
+}
+
+div.instance-status-ok {
+    background-color: var(--bg-color-green);
+}
+
+div.instance-status-unknown {
+    background-color: var(--bg-color-grey);
+}
+
+div.instance-status-warning {
+    background-color: var(--bg-color-yellow);
+}
+
+div.instance:hover div.instance-name {
+    visibility: visible;
+}
+
+div.instance-name {
+    background-color: #fff;
+    border: 1px solid red;
+    padding: 0.2em 0.5em;
+    position: absolute;
+    transform: translateY(-2em);
+    visibility: hidden;
+    z-index: 1;
+}
+</style>
+
+</head>
+<body>
+<div id="container">
+    <div id="inventory-info">
+        <span id="inventory-updated-time-info">Loading time info...</span>
+        | <a id="inventory-json-link" href="javascript:void(0)">JSON</a>
+    </div>
+    <h1>Infra</h1>
+    <div id="inventory">Loading...</div>
+    <div id="footer">Rack Lens v0.0.1 | <a href="https://github.com/hudolejev/rack-lens">GitHub</a><div>
+</div>
+</body>
+</html>
