@@ -1,0 +1,56 @@
+{
+  "__about": "Demo inventory",
+  "datacenters": {
+    "eu-central-1 🇩🇪": {
+      "groups": {
+        "Databases": {
+          "instances": [
+            {
+              "name": "db-1.eu-central-1.tld",
+              "status": "ok"
+            },
+            {
+              "details": "filesystem utilization warning, reboot pending",
+              "name": "db-2.eu-central-1.tld",
+              "status": "warning"
+            },
+            {
+              "details": "no monitoring info for over 2h",
+              "name": "db-3.eu-central-1.tld"
+            }
+	      ]
+        },
+        "Web": {
+          "instances": [
+            {
+              "name": "www-1.eu-central-1.tld",
+              "status": "ok"
+            },
+            {
+              "details": "CPU utilization critical",
+              "name": "www-2.eu-central-1.tld",
+              "status": "critical"
+            }
+          ]
+        }
+      }
+    },
+    "eu-north-1 🇸🇪": {
+      "groups": {
+        "Monitoring": {
+          "instances": [
+            {
+              "name": "grafana-1.eu-north-1.tld",
+              "status": "ok"
+            },
+            {
+              "name": "prometheus-1.eu-north-1.tld",
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "updated_at": 1776655443
+}
